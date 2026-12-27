@@ -1,0 +1,16 @@
+{
+  "name": "lyric-video-zine-template",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Template lyric video motion graphics (HTML/GSAP) + render frame-by-frame (Chromium + ffmpeg)",
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "scripts": {
+    "render": "node build/render.mjs",
+    "snap": "node build/snap.mjs",
+    "measure": "node build/measure.mjs",
+    "audit": "node build/audit.mjs",
+    "thumb": "node build/thumb.mjs"
+  }
+}

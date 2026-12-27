@@ -1,0 +1,15 @@
+{
+  "video": "../Pelan-Pelan Tak Apa - elevatedsecond68 (Official Lyric Video).mp4",
+  "title": "Judul Video — Nama Artis (Official Lyric Video)",
+  "descriptionFile": "description.txt",
+  "tags": ["tag satu", "tag dua", "lyric video"],
+  "categoryId": "10",
+  "language": "id",
+  "privacy": "private",
+  "publish": false,
+  "madeForKids": false,
+  "containsSyntheticMedia": true,
+  "thumbnail": "thumbnail-1280x720.jpg",
+  "captions": [{ "file": "subtitle.srt", "language": "id", "name": "Bahasa Indonesia" }],
+  "playlistId": null
+}

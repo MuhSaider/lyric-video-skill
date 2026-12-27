@@ -1,0 +1,31 @@
+# lyric-video-youtube — Agent Skill
+
+Skill mandiri untuk agent (OpenCode / agent serupa) untuk membuat **video lirik motion graphics**
+(kinetic typography zine 16:9, 1920×1080, 30 fps) dari file lagu lalu **mengunggahnya ke YouTube lewat API (OAuth)**.
+
+## Isi
+- `SKILL.md` — instruksi untuk agent (alur kerja, jebakan, format laporan)
+- `PLAYBOOK.md` — pelajaran lengkap dari proyek nyata + solusinya
+- `scripts/`
+  - `align_lyrics.py` — audio + teks lirik → `timing.json` + `lyrics.srt` (Whisper + pencocokan baris)
+  - `yt-upload.mjs` — uploader YouTube resumable berbasis manifest (video, thumbnail, subtitle, playlist, privacy)
+  - `setup-youtube-auth.sh` — wizard OAuth sekali per akun Google (Desktop client)
+  - `upload.example.json`, `lyrics.example.txt`
+- `template/` — mesin proyek: `index.html` (engine GSAP), `build/gen.py`, `render.mjs` (Chromium CDP → ffmpeg),
+  `snap.mjs`, `measure.mjs`, `audit.mjs`, `thumb.mjs`, `make_assets.py`, `make_bgs.py`, `browser.mjs`, font.
+
+## Pasang
+```bash
+git clone git@github.com:MuhSaider/<repo>.git ~/.agents/skills/lyric-video-youtube
+# atau di dalam repo proyek:
+git clone git@github.com:MuhSaider/<repo>.git .opencode/skills/lyric-video-youtube
+```
+Prasyarat: Node.js ≥18, FFmpeg, Python 3 + Pillow + numpy; opsional `faster-whisper` (transkripsi otomatis).
+Di proyek baru: `npm install` (memasang `playwright-core`) + `npx playwright-core install chromium`.
+
+## Pakai
+Minta ke agent: *"bikin lyric video lagu baru"* atau *"upload video ini ke YouTube via API"*.
+Kredensial Google tidak disertakan — masing-masing menjalankan `scripts/setup-youtube-auth.sh` sekali;
+token disimpan lokal di `~/.config/yt-upload/`.
+
+Lisensi: MIT.
