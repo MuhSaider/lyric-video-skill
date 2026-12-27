@@ -206,64 +206,64 @@ mkdir -p "$CFG"; chmod 700 "$CFG"
 cd "$ROOT"
 TOTAL_STAGES=4
 
-banner "Setup upload YouTube via API (sekali per akun Google)"
+banner "YouTube API upload setup (one-time per Google account)"
 
 # ── Stage 1 ───────────────────────────────────────────────────────────────
-stage "Google Cloud: aktifkan YouTube Data API v3"
-say "Gunakan akun Google yang punya channel YouTube tujuan. Tidak perlu billing."
+stage "Google Cloud: enable YouTube Data API v3"
+say "Use the Google account that owns the target YouTube channel. No billing required."
 open_url "https://console.cloud.google.com/apis/library/youtube.googleapis.com"
-step "Buat/pilih project (nama bebas), lalu klik 'Enable' / 'Aktifkan' pada YouTube Data API v3."
-pause "Tekan Enter kalau API sudah aktif..."
+step "Create or select a project (any name), then click 'Enable' on YouTube Data API v3."
+pause "Press Enter once the API is enabled..."
 
 # ── Stage 2 ───────────────────────────────────────────────────────────────
 stage "Google Auth Platform: branding, audience, test user"
 open_url "https://console.cloud.google.com/auth/overview"
-step "Klik 'Get started': App name bebas, support email = email Anda, Audience pilih 'External', contact email → Create."
-step "Tab Audience → Test users → Add users → masukkan email Google Anda → Save."
-step "Tab Data Access → Add or remove scopes → tambah .../auth/youtube.upload dan .../auth/youtube.force-ssl → Save (kalau error, boleh dilewati — tetap jalan di mode Testing)."
-pause "Tekan Enter kalau selesai..."
+step "Click 'Get started': any app name, support email = your email, Audience = 'External', contact email → Create."
+step "Audience tab → Test users → Add users → add your own Google email → Save."
+step "Data Access tab → Add or remove scopes → add .../auth/youtube.upload and .../auth/youtube.force-ssl → Save (skip if the page errors; Testing mode still works)."
+pause "Press Enter once done..."
 
 # ── Stage 3 ───────────────────────────────────────────────────────────────
-stage "Buat OAuth Client (Desktop app) → simpan JSON"
+stage "Create OAuth Client (Desktop app) → save JSON"
 open_url "https://console.cloud.google.com/auth/clients"
 step "Create client → Application type: Desktop app → Create → Download JSON."
 while true; do
-  ask CLIENT_PATH "Path file JSON yang diunduh (mis. ~/Downloads/client_secret_xxx.json):"
+  ask CLIENT_PATH "Path to the downloaded JSON (e.g. ~/Downloads/client_secret_xxx.json):"
   CLIENT_PATH="${CLIENT_PATH/#\~/$HOME}"
   if [[ -f "$CLIENT_PATH" ]] && python3 -c "import json,sys; j=json.load(open(sys.argv[1])); c=j.get('installed') or j.get('web') or {}; sys.exit(0 if c.get('client_id') else 1)" "$CLIENT_PATH" 2>/dev/null; then
     cp "$CLIENT_PATH" "$CFG/oauth-client.json"; chmod 600 "$CFG/oauth-client.json"
-    step "✓ tersimpan di $CFG/oauth-client.json"
+    step "✓ saved to $CFG/oauth-client.json"
     break
   else
-    warn "File tidak ditemukan / bukan OAuth client JSON. Coba lagi."
+    warn "File not found / not a valid OAuth client JSON. Try again."
   fi
 done
-pause "Tekan Enter untuk otorisasi..."
+pause "Press Enter to continue to authorisation..."
 
 # ── Stage 4 ───────────────────────────────────────────────────────────────
-stage "Otorisasi Google (sekali — kode OAuth tidak boleh lewat chat/agent)"
-say "Cara otomatis: server lokal 127.0.0.1:4153 menangkap redirect & menukar token sendiri."
-say "Cara ini butuh browser di komputer yang sama (atau port 4153 diteruskan ke mesin ini)."
-if confirm "Pakai cara otomatis (auth-login) sekarang?"; then
+stage "Google authorisation (one-time — OAuth codes never go through chat)"
+say "Automatic way: a local server on 127.0.0.1:4153 captures the redirect and exchanges the code itself."
+say "This requires a browser on this machine (or port 4153 forwarded to this machine)."
+if confirm "Use the automatic way (auth-login) now?"; then
   if node yt-upload.mjs auth-login; then
     AUTH_DONE=1
   else
-    warn "auth-login gagal — lanjut cara manual di bawah."
+    warn "auth-login failed — falling back to the manual way below."
   fi
 fi
 if [[ -z "${AUTH_DONE:-}" ]]; then
-  say "Cara manual (browser di HP/perangkat lain):"
+  say "Manual way (browser on a phone / another device):"
   AUTH_URL="$(node yt-upload.mjs auth-url)"
   open_url "$AUTH_URL"
-  note "Salin URL ini ke browser:"
+  note "Or copy this URL into a browser:"
   printf '  %s\n' "$AUTH_URL"
-  step "Pilih akun Google → Allow (peringatan 'Google hasn't verified this app' → Advanced → Go to ... → lanjut)."
-  step "Browser diarahkan ke http://localhost:4153/oauth2callback?code=... (halaman error = wajar). Copy URL lengkap dari address bar."
-  step "Tempel URL/kode HANYA di prompt tersembunyi di bawah ini — jangan kirim ke chat/agent."
-  node yt-upload.mjs auth-exchange || warn "Gagal tukar kode — ulangi auth-url lalu auth-exchange."
-  node yt-upload.mjs whoami || warn "whoami gagal — cek channel/izin."
+  step "Pick the Google account → Allow (on 'Google hasn't verified this app' click Advanced → Go to ... → continue)."
+  step "The browser lands on http://localhost:4153/oauth2callback?code=... (an error page is expected). Copy the FULL URL from the address bar."
+  step "Paste it ONLY into the hidden prompt below — never into chat/agent."
+  node yt-upload.mjs auth-exchange || warn "Code exchange failed — repeat auth-url then auth-exchange."
+  node yt-upload.mjs whoami || warn "whoami failed — check the channel/permissions."
 fi
-note "Selesai. Upload kapan pun: node yt-upload.mjs upload <manifest.json> [--privacy private] [--publish]"
+note "Done. Upload any time: node yt-upload.mjs upload <manifest.json> [--privacy private] [--publish]"
 finish
 }
 run_wizard "$@"; exit

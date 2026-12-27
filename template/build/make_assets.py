@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps, ImageChops
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-ART_JPG = Path("/tmp/opencode/lagu/art.jpg") if Path("/tmp/opencode/lagu/art.jpg").exists() else ASSETS / "art-src.jpg"
-COVER_JPG = Path("/tmp/opencode/lagu/cover.jpg")
+ART_JPG = ASSETS / "art-src.jpg"
+COVER_JPG = ASSETS / "cover.jpg"
 INK = (22, 19, 15)
 CREAM = (236, 227, 210)
 

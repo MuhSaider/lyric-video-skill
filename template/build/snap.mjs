@@ -1,5 +1,5 @@
 // Snap key frames of the lyric video for visual review.
-// usage: node build/snap.mjs --times 1,8.5,9.4 --out /tmp/opencode/lagu/snaps --dsf 0.5 --prefix a
+// usage: node build/snap.mjs --times 1,8.5,9.4 --out /tmp/snaps --dsf 0.5 --prefix a
 import { chromium } from 'playwright-core';
 import { findBrowser, requireBrowser } from './browser.mjs';
 import { mkdir } from 'node:fs/promises';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
-const opt = { times: '', out: '/tmp/opencode/lagu/snaps', dsf: '0.5', prefix: 's', page: 'index.html', w: '1920', h: '1080' };
+const opt = { times: '', out: '/tmp/snaps', dsf: '0.5', prefix: 's', page: 'index.html', w: '1920', h: '1080' };
 for (let i = 0; i < args.length; i += 2) { const k = args[i].replace(/^--/, ''); opt[k] = args[i + 1]; }
 const EXE = requireBrowser('chrome');
 await mkdir(opt.out, { recursive: true });

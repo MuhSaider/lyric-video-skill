@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TR = Path("/tmp/opencode/lagu/transcript.json")
+TR = ROOT / "build" / "transcript.json"
 
 SECTIONS = {
     "V1": ["Pagi datang menyapa wajahku", "Kubuka jendela, nikmati waktu",

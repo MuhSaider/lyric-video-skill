@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate assets/data.js (page specs + timings) and the .srt captions."""
+"""Generate assets/data.js (page specs + timings) and the .srt captions.
+
+REFERENCE EXAMPLE: the PAGE sections below are a complete 42-page design written for one
+specific song (Indonesian lyrics). Keep the helpers (Page, txt/lbl/ph/dd, dedupe, SRT)
+and rewrite the page definitions + THEME_OF for your own song and language.
+"""
 import json, math, random
 from pathlib import Path
 from PIL import ImageFont
