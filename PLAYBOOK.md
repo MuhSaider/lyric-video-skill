@@ -53,7 +53,7 @@ Toolkit ada di `/root/Project/lagu/toolkit/` (audio alignment, uploader YouTube,
 
 ## 8. Upload YouTube via API
 - **API key tidak bisa upload** — wajib OAuth 2.0 (Desktop app), scope `youtube.upload` + `youtube.force-ssl`. Cukup sekali per akun; token disimpan di `~/.config/yt-upload/token.json` (mode 600) dan dipakai ulang untuk video berikutnya.
-- Alur tanpa server lokal: `auth-url` (PKCE + state) → user buka di HP → Allow → browser diarahkan ke `http://localhost:4153/oauth2callback?code=...` (halaman error = wajar) → user copy URL → `auth-exchange "<url>"`.
+- Alur disarankan (aman): user jalankan sendiri `auth-login` di terminal — server lokal `127.0.0.1:4153` menangkap redirect & menukar token otomatis; kode tidak pernah lewat chat/argumen. Fallback: `auth-url` → buka di browser → `auth-exchange` (prompt tersembunyi via stdin). **Jangan** minta user menempel kode OAuth di chat (temuan audit Snyk W007).
 - **Upload 672 MB di koneksi tidak stabil**: chunk 1 MiB, `PUT Content-Range`, respons 308 berisi `range`; jika fetch error → `PUT Content-Range: bytes */total` untuk tanya posisi sesi, lanjut dari offset itu; sesi 404/410 → init ulang. (Implementasi: `toolkit/yt/yt-upload.mjs`.)
 - **Update status:** selalu kirim ulang semua boolean (`embeddable:true, publicStatsViewable:true, license:'youtube', selfDeclaredMadeForKids:false`) — update parsial mereset `embeddable`/`publicStatsViewable` jadi false.
 - `containsSyntheticMedia: true` dikirim di insert & update; **videos.list tidak mengembalikan field ini** → minta user cek centang "Altered or synthetic content" di Studio.

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // yt-upload.mjs — generic YouTube uploader (OAuth 2.0 + YouTube Data API v3), robust di koneksi jelek.
 //
-// Sekali per akun Google:
-//   node yt-upload.mjs auth-url
-//   node yt-upload.mjs auth-exchange "<tempel URL redirect localhost:4153/oauth2callback?code=...>"
+// Sekali per akun Google (jalankan SENDIRI di terminal Anda — kode OAuth tidak boleh lewat chat/argumen):
+//   node yt-upload.mjs auth-login            (disarankan: server lokal 127.0.0.1:4153 menangkap redirect & menukar token otomatis)
+//   node yt-upload.mjs auth-url              (cetak URL persetujuan saja)
+//   node yt-upload.mjs auth-exchange         (baca URL redirect/kode dari stdin tersembunyi, lalu tukar jadi token)
 //
 // Per video (manifest JSON, lihat upload.example.json):
 //   node yt-upload.mjs upload upload.json [--privacy private|unlisted|public] [--publish] [--force]
@@ -76,22 +77,78 @@ async function cmdAuthUrl() {
   console.log(u.toString());
 }
 
-async function cmdAuthExchange(input) {
-  if (!input) die('Sertakan URL redirect atau kode: auth-exchange "<url atau code>"');
+async function readHidden(promptText) {
+  const { stdin, stdout } = process;
+  if (!stdin.isTTY) { // pipa / non-interaktif: baca seluruh stdin
+    const chunks = []; for await (const c of stdin) chunks.push(c);
+    return Buffer.concat(chunks).toString('utf8').trim();
+  }
+  return new Promise((resolve) => {
+    stdout.write(promptText);
+    stdin.setRawMode(true); stdin.resume(); stdin.setEncoding('utf8');
+    let buf = '';
+    const onData = (ch) => {
+      for (const c of ch) {
+        if (c === '\u0003') { stdout.write('\n'); process.exit(130); }
+        else if (c === '\r' || c === '\n') { stdin.setRawMode(false); stdin.pause(); stdin.removeListener('data', onData); stdout.write('\n'); resolve(buf.trim()); return; }
+        else if (c === '\u007f' || c === '\b') { if (buf.length) { buf = buf.slice(0, -1); stdout.write('\b \b'); } }
+        else { buf += c; stdout.write('*'); }
+      }
+    };
+    stdin.on('data', onData);
+  });
+}
+
+async function exchangeCode(input) {
   let code = String(input).trim(), gotState = null;
   if (/^https?:\/\//i.test(code)) {
     const u = new URL(code); code = u.searchParams.get('code') || ''; gotState = u.searchParams.get('state');
     if (u.searchParams.get('error')) die('Google menolak otorisasi: ' + u.searchParams.get('error'));
   }
-  if (!code) die('Kode otorisasi tidak ditemukan.');
+  if (!code) die('Kode otorisasi tidak ditemukan di input.');
   const st = JSON.parse(await readFile(STATE_FILE, 'utf8'));
-  if (gotState && st.state && gotState !== st.state) die('State tidak cocok — ulangi auth-url.');
+  if (gotState && st.state && gotState !== st.state) die('State tidak cocok — ulangi auth-url / auth-login.');
   const c = await loadClient();
   const r = await api('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: c.id, client_secret: c.secret, redirect_uri: st.redirect_uri || REDIRECT_URI, grant_type: 'authorization_code', code_verifier: st.verifier }) });
   if (r.netErr || !r.ok) die('Gagal menukar kode: ' + (r.text || '').slice(0, 400));
-  if (!r.json.refresh_token) console.error('PERINGATAN: tidak ada refresh_token — ulangi auth-url bila refresh nanti gagal.');
+  if (!r.json.refresh_token) console.error('PERINGATAN: tidak ada refresh_token — ulangi auth-login/auth-url bila refresh nanti gagal.');
   await saveJson(TOKEN_FILE, { refresh_token: r.json.refresh_token, access_token: r.json.access_token, expiry: Date.now() + (r.json.expires_in || 3600) * 1000, scope: r.json.scope, obtained: new Date().toISOString() });
-  console.log('Token tersimpan di ' + TOKEN_FILE);
+  console.log('Token tersimpan di ' + TOKEN_FILE + ' (mode 600).');
+}
+
+async function cmdAuthExchange() {
+  // Kode/URL TIDAK diterima dari argumen (biar tidak tersimpan di shell history) dan TIDAK boleh dari chat.
+  const input = await readHidden('Tempel URL redirect / kode otorisasi (tersembunyi): ');
+  await exchangeCode(input);
+}
+
+async function cmdAuthLogin() {
+  const http = await import('node:http');
+  const c = await loadClient();
+  const verifier = crypto.randomBytes(48).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const state = crypto.randomBytes(16).toString('hex');
+  await saveJson(STATE_FILE, { verifier, state, redirect_uri: REDIRECT_URI, created: Date.now() });
+  let resolveCb; const cb = new Promise((res) => { resolveCb = res; });
+  const srv = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://127.0.0.1:4153');
+    if (u.pathname !== '/oauth2callback') { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<html><body style="font-family:system-ui;padding:2.5rem"><h2>Otorisasi selesai ✓</h2><p>Silakan tutup tab ini dan kembali ke terminal.</p></body></html>');
+    resolveCb({ code: u.searchParams.get('code'), state: u.searchParams.get('state'), error: u.searchParams.get('error') });
+  });
+  await new Promise((res, rej) => { srv.once('error', (e) => rej(new Error('Tidak bisa membuka 127.0.0.1:4153 — port terpakai? ' + e.message))); srv.listen(4153, '127.0.0.1', res); });
+  const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  for (const [k, v] of Object.entries({ client_id: c.id, redirect_uri: REDIRECT_URI, response_type: 'code', scope: SCOPES.join(' '), access_type: 'offline', prompt: 'consent', state, code_challenge: challenge, code_challenge_method: 'S256' })) u.searchParams.set(k, v);
+  console.log('\nBuka URL ini di browser (HP/komputer yang bisa menjangkau 127.0.0.1:4153 di mesin ini):\n');
+  console.log(u.toString() + '\n');
+  console.log('Menunggu callback di ' + REDIRECT_URI + ' ... (Ctrl-C untuk batal)');
+  const timer = setTimeout(() => { console.error('Waktu habis (10 menit). Ulangi auth-login.'); srv.close(); process.exit(1); }, 600000);
+  const r = await cb; clearTimeout(timer); srv.close();
+  if (r.error) die('Google menolak otorisasi: ' + r.error);
+  if (r.state !== state) die('State tidak cocok.');
+  await exchangeCode(r.code || '');
+  await cmdWhoami();
 }
 
 async function cmdWhoami() {
@@ -258,10 +315,11 @@ async function cmdStatus() {
 
 try {
   if (cmd === 'auth-url') await cmdAuthUrl();
-  else if (cmd === 'auth-exchange') await cmdAuthExchange(args[1]);
+  else if (cmd === 'auth-login') await cmdAuthLogin();
+  else if (cmd === 'auth-exchange') await cmdAuthExchange();
   else if (cmd === 'whoami') await cmdWhoami();
   else if (cmd === 'upload') await cmdUpload();
   else if (cmd === 'set-privacy') await cmdSetPrivacy(args.slice(1));
   else if (cmd === 'status') await cmdStatus();
-  else console.log('usage: node yt-upload.mjs auth-url | auth-exchange "<url>" | whoami | upload <manifest.json> [--privacy private|unlisted|public] [--publish] [--force] | set-privacy <videoId> public|private|unlisted | status <videoId>');
+  else console.log('usage: node yt-upload.mjs auth-login | auth-url | auth-exchange (kode via stdin tersembunyi) | whoami | upload <manifest.json> [--privacy private|unlisted|public] [--publish] [--force] | set-privacy <videoId> public|private|unlisted | status <videoId>');
 } catch (e) { die(e && e.stack ? e.message : String(e)); }

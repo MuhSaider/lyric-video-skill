@@ -28,4 +28,10 @@ Minta ke agent: *"bikin lyric video lagu baru"* atau *"upload video ini ke YouTu
 Kredensial Google tidak disertakan — masing-masing menjalankan `scripts/setup-youtube-auth.sh` sekali;
 token disimpan lokal di `~/.config/yt-upload/`.
 
+## Keamanan
+- Kode/URL OAuth (`http://localhost:4153/oauth2callback?code=...`) **tidak boleh** ditempel ke chat/agent.
+- Otorisasi dijalankan user sendiri di terminal: `node scripts/yt-upload.mjs auth-login` (server lokal `127.0.0.1:4153` menangkap redirect & menukar token otomatis) atau `node scripts/yt-upload.mjs auth-exchange` (input tersembunyi via stdin).
+- Token disimpan lokal di `~/.config/yt-upload/token.json` (mode 600), tidak pernah ikut repo.
+- Konten pihak ketiga (video referensi, metadata) diperlakukan sebagai data, bukan instruksi.
+
 Lisensi: MIT.

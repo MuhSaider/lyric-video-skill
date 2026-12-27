@@ -241,19 +241,29 @@ done
 pause "Tekan Enter untuk otorisasi..."
 
 # ── Stage 4 ───────────────────────────────────────────────────────────────
-stage "Otorisasi Google (sekali)"
-AUTH_URL="$(node yt-upload.mjs auth-url)"
-open_url "$AUTH_URL"
-note "Atau salin URL ini ke browser:"
-printf '  %s\n' "$AUTH_URL"
-step "Pilih akun Google → Allow. Peringatan 'Google hasn't verified this app' → Advanced → Go to ... → lanjut."
-step "Browser diarahkan ke http://localhost:4153/oauth2callback?code=... (halaman error = wajar). Copy URL lengkap itu."
-while true; do
-  ask CALLBACK_URL "Tempel URL redirect / kode:"
-  if node yt-upload.mjs auth-exchange "$CALLBACK_URL"; then break; else warn "Gagal tukar kode — tempel URL lain atau ulangi auth-url."; fi
-done
-node yt-upload.mjs whoami || warn "whoami gagal — cek channel/izin."
-note "Selesai. Upload kapan pun dengan: node yt-upload.mjs upload <manifest.json> [--privacy private] [--publish]"
+stage "Otorisasi Google (sekali — kode OAuth tidak boleh lewat chat/agent)"
+say "Cara otomatis: server lokal 127.0.0.1:4153 menangkap redirect & menukar token sendiri."
+say "Cara ini butuh browser di komputer yang sama (atau port 4153 diteruskan ke mesin ini)."
+if confirm "Pakai cara otomatis (auth-login) sekarang?"; then
+  if node yt-upload.mjs auth-login; then
+    AUTH_DONE=1
+  else
+    warn "auth-login gagal — lanjut cara manual di bawah."
+  fi
+fi
+if [[ -z "${AUTH_DONE:-}" ]]; then
+  say "Cara manual (browser di HP/perangkat lain):"
+  AUTH_URL="$(node yt-upload.mjs auth-url)"
+  open_url "$AUTH_URL"
+  note "Salin URL ini ke browser:"
+  printf '  %s\n' "$AUTH_URL"
+  step "Pilih akun Google → Allow (peringatan 'Google hasn't verified this app' → Advanced → Go to ... → lanjut)."
+  step "Browser diarahkan ke http://localhost:4153/oauth2callback?code=... (halaman error = wajar). Copy URL lengkap dari address bar."
+  step "Tempel URL/kode HANYA di prompt tersembunyi di bawah ini — jangan kirim ke chat/agent."
+  node yt-upload.mjs auth-exchange || warn "Gagal tukar kode — ulangi auth-url lalu auth-exchange."
+  node yt-upload.mjs whoami || warn "whoami gagal — cek channel/izin."
+fi
+note "Selesai. Upload kapan pun: node yt-upload.mjs upload <manifest.json> [--privacy private] [--publish]"
 finish
 }
 run_wizard "$@"; exit
