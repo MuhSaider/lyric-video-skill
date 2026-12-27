@@ -5,6 +5,22 @@ An open **agent skill** (for OpenCode, Claude Code, Codex, Cursor and other skil
 
 Built from a real, shipped project — every pitfall found along the way is written down in [`PLAYBOOK.md`](PLAYBOOK.md).
 
+## Example output
+
+A real run of this skill: a 3:16 lyric video (42 zine pages, 8 background themes) rendered frame-by-frame and published through the YouTube API → **▶ https://youtu.be/weVdZr-GGvA**
+
+![Animated preview](examples/pelan-pelan-tak-apa/demo.gif)
+
+| Intro — cream | Chorus 1 — gold | Chorus 2 — tomato | Bridge — ink |
+|---|---|---|---|
+| ![](examples/pelan-pelan-tak-apa/01-intro.jpg) | ![](examples/pelan-pelan-tak-apa/02-chorus-1-gold.jpg) | ![](examples/pelan-pelan-tak-apa/03-chorus-2-tomato.jpg) | ![](examples/pelan-pelan-tak-apa/04-bridge-ink.jpg) |
+
+Camera transitions (paper-sheet wipe, red-marker wipe, ink-sheet wipe):
+
+![Camera transitions](examples/pelan-pelan-tak-apa/transitions.gif)
+
+More: [case study & full gallery](examples/pelan-pelan-tak-apa/README.md) · [preview reel (32 s, mp4)](examples/pelan-pelan-tak-apa/preview-reel.mp4) · [thumbnail](examples/pelan-pelan-tak-apa/thumbnail.jpg)
+
 ## Install
 
 ```bash
