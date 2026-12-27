@@ -16,9 +16,9 @@ Skill mandiri untuk agent (OpenCode / agent serupa) untuk membuat **video lirik 
 
 ## Pasang
 ```bash
-git clone git@github.com:MuhSaider/<repo>.git ~/.agents/skills/lyric-video-youtube
+git clone https://github.com/MuhSaider/lyric-video-skill.git ~/.agents/skills/lyric-video-youtube
 # atau di dalam repo proyek:
-git clone git@github.com:MuhSaider/<repo>.git .opencode/skills/lyric-video-youtube
+git clone https://github.com/MuhSaider/lyric-video-skill.git .opencode/skills/lyric-video-youtube
 ```
 Prasyarat: Node.js ≥18, FFmpeg, Python 3 + Pillow + numpy; opsional `faster-whisper` (transkripsi otomatis).
 Di proyek baru: `npm install` (memasang `playwright-core`) + `npx playwright-core install chromium`.
